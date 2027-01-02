@@ -12,6 +12,26 @@ test('referenced static assets exist on disk', () => {
   expect(fs.existsSync(path.join(root, 'apple-touch-icon.png'))).toBe(true);
 });
 
+test('home-screen icon is a drawing, not an empty or broken image', async ({ page }) => {
+  const painted = await page.evaluate(async () => {
+    const img = new Image();
+    img.src = '/apple-touch-icon.png';
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const colors = new Set();
+    for (let i = 0; i < data.length; i += 4) colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+    return { width: canvas.width, height: canvas.height, colors: colors.size };
+  });
+  expect(painted.width).toBe(180);
+  expect(painted.height).toBe(180);
+  expect(painted.colors).toBeGreaterThan(500);
+});
+
 async function waitForName(page, timeout = 4000) {
   await page.waitForFunction(
     () => document.querySelectorAll('#hero-name .ch.in').length === 7,
