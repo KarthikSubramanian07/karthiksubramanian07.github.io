@@ -46,3 +46,8 @@ test('all-time contributions count every day exactly once', () => {
     assert.equal(statsAt(`${day}T15:30:00Z`).commits, days, day);
   }
 });
+
+test('recent contributions cover 14 calendar days, today included', () => {
+  assert.equal(statsAt('2027-01-01T15:30:00Z').contributions, 14);
+  assert.equal(statsAt('2027-01-01T00:00:00Z').contributions, 14);
+});
