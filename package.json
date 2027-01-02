@@ -11,7 +11,7 @@
     "serve": "npx serve . -p 3001",
     "measure:hero": "node scripts/measure-hero-timing.js",
     "start": "node server.mjs",
-    "test:runtime": "node --test tests/runtime.test.mjs"
+    "test:runtime": "node --test tests/runtime.test.mjs tests/stats.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.44.0",

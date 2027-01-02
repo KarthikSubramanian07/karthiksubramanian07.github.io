@@ -39,7 +39,8 @@ if (HAS_PAT) {
   console.warn('No STATS_TOKEN — keeping previous repos count:', repos);
 }
 
-// All-time contributions: walk yearly windows from first commit.
+// All-time contributions: walk yearly windows from first commit. The calendar counts
+// both end days in full, so each window stops one second before the next one starts.
 let commits = 0;
 let start = new Date(firstCommit);
 const now = new Date();
@@ -52,13 +53,14 @@ const ly = await gql(
 );
 const contributions = ly.user.contributionsCollection.contributionCalendar.totalContributions;
 while (start < now) {
-  const end = new Date(Math.min(start.getTime() + 365 * 864e5, now.getTime()));
+  const nextStart = new Date(start.getTime() + 365 * 864e5);
+  const end = new Date(Math.min(nextStart.getTime() - 1000, now.getTime()));
   const d = await gql(
     `query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){contributionsCollection(from:$from,to:$to){contributionCalendar{totalContributions}}}}`,
     { login: USER, from: start.toISOString(), to: end.toISOString() }
   );
   commits += d.user.contributionsCollection.contributionCalendar.totalContributions;
-  start = end;
+  start = nextStart;
 }
 
 const out = { commits, contributions, repos, years, updated: new Date().toISOString().slice(0, 10) };
