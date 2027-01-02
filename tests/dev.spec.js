@@ -183,6 +183,26 @@ test.describe('Dev Profile star field', () => {
   });
 });
 
+test.describe('Dev Profile copy buttons', () => {
+  for (const works of [true, false]) {
+    test(works ? 'a tick confirms a copy' : 'no tick appears when copying fails', async ({ page }) => {
+      await page.addInitScript((ok) => {
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: () => (ok ? Promise.resolve() : Promise.reject(new Error('denied'))) },
+        });
+      }, works);
+      const errors = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.goto('/dev/');
+      const button = page.locator('.copybtn').first();
+      await button.click();
+      await page.waitForTimeout(100);
+      expect(await button.evaluate((el) => el.classList.contains('copied'))).toBe(works);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
 test.describe('Home → Dev Profile navigation', () => {
   test('Dev Profile widget is a visible link to /dev/', async ({ page }) => {
     await page.goto('/');

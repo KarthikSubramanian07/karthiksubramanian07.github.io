@@ -82,14 +82,14 @@
     item.innerHTML=main+copy;
     cEl.appendChild(item);
   });
-  function clip(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);}catch(e){}}
+  function clip(t){return navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject();}
   function flash(btn){btn.classList.add('copied');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC.check+'</svg>';
     setTimeout(function(){btn.classList.remove('copied');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC.copy+'</svg>';},1300);}
   cEl.addEventListener('click',function(e){
     var cb=e.target.closest('.copybtn');
     if(cb){var item=cb.closest('.contact-item'),em=item&&item.querySelector('[data-email]');
       var val=cb.hasAttribute('data-copy')?cb.getAttribute('data-copy'):(em?deobf(em.getAttribute('data-email')):'');
-      clip(val);flash(cb);return;}
+      clip(val).then(function(){flash(cb);},function(){});return;}
     var open=e.target.closest('.email-open');
     if(open){window.location.href='mailto:'+deobf(open.getAttribute('data-email'));}
   });
