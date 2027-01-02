@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # The daily numbers only. Not under pull_request: this check is required there.
+    paths-ignore: [dev-stats.json]
   pull_request:
     branches: [main]
 

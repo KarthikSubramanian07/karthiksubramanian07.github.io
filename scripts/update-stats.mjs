@@ -24,7 +24,9 @@ const prevRaw = (() => { try { return readFileSync('dev-stats.json', 'utf8'); } 
 const prev = JSON.parse(prevRaw);
 
 const firstCommit = new Date('2021-08-01');
-const years = Math.round((Date.now() - firstCommit.getTime()) / (365.25 * 864e5));
+const today = new Date();
+const beforeAnniversary = today.toISOString().slice(5, 10) < firstCommit.toISOString().slice(5, 10);
+const years = today.getUTCFullYear() - firstCommit.getUTCFullYear() - (beforeAnniversary ? 1 : 0);
 
 // Repos: STATS_TOKEN (PAT) can see private + org repos via viewer.
 // GITHUB_TOKEN viewer = github-actions[bot] → wrong count; keep previous value.
@@ -39,26 +41,28 @@ if (HAS_PAT) {
   console.warn('No STATS_TOKEN — keeping previous repos count:', repos);
 }
 
-// All-time contributions: walk yearly windows from first commit.
+// All-time contributions: walk yearly windows from first commit. The calendar counts
+// both end days in full, so each window stops one second before the next one starts.
 let commits = 0;
 let start = new Date(firstCommit);
 const now = new Date();
 
-// Contributions last 14 days.
-const fourteenDaysAgo = new Date(now.getTime() - 14 * 864e5);
+// Contributions last 14 days, today included.
+const firstOfFourteen = new Date(now.getTime() - 13 * 864e5);
 const ly = await gql(
   `query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){contributionsCollection(from:$from,to:$to){contributionCalendar{totalContributions}}}}`,
-  { login: USER, from: fourteenDaysAgo.toISOString(), to: now.toISOString() }
+  { login: USER, from: firstOfFourteen.toISOString(), to: now.toISOString() }
 );
 const contributions = ly.user.contributionsCollection.contributionCalendar.totalContributions;
 while (start < now) {
-  const end = new Date(Math.min(start.getTime() + 365 * 864e5, now.getTime()));
+  const nextStart = new Date(start.getTime() + 365 * 864e5);
+  const end = new Date(Math.min(nextStart.getTime() - 1000, now.getTime()));
   const d = await gql(
     `query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){contributionsCollection(from:$from,to:$to){contributionCalendar{totalContributions}}}}`,
     { login: USER, from: start.toISOString(), to: end.toISOString() }
   );
   commits += d.user.contributionsCollection.contributionCalendar.totalContributions;
-  start = end;
+  start = nextStart;
 }
 
 const out = { commits, contributions, repos, years, updated: new Date().toISOString().slice(0, 10) };

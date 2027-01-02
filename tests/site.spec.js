@@ -12,6 +12,26 @@ test('referenced static assets exist on disk', () => {
   expect(fs.existsSync(path.join(root, 'apple-touch-icon.png'))).toBe(true);
 });
 
+test('home-screen icon is a drawing, not an empty or broken image', async ({ page }) => {
+  const painted = await page.evaluate(async () => {
+    const img = new Image();
+    img.src = '/apple-touch-icon.png';
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const colors = new Set();
+    for (let i = 0; i < data.length; i += 4) colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+    return { width: canvas.width, height: canvas.height, colors: colors.size };
+  });
+  expect(painted.width).toBe(180);
+  expect(painted.height).toBe(180);
+  expect(painted.colors).toBeGreaterThan(500);
+});
+
 async function waitForName(page, timeout = 4000) {
   await page.waitForFunction(
     () => document.querySelectorAll('#hero-name .ch.in').length === 7,
@@ -24,6 +44,12 @@ async function waitForTags(page, timeout = 4000) {
     () => document.querySelectorAll('#tagcluster .tag.in').length === 9,
     { timeout }
   );
+}
+
+// The scan line sweeps past the edges by design and is clipped; hold it still to measure real content.
+async function contentWidth(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  return page.evaluate(() => document.body.scrollWidth);
 }
 
 // ─── shared navigation ───────────────────────────────────────────────────────
@@ -324,7 +350,7 @@ test.describe('Mobile 375×812', () => {
   });
 
   test('no horizontal overflow on mobile', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(376);
   });
 
@@ -334,11 +360,25 @@ test.describe('Mobile 375×812', () => {
   });
 });
 
+test.describe('Profile links on common phone widths', () => {
+  for (const width of [381, 390, 393, 412, 430]) {
+    test(`stay clear of the screen edges at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const edges = await page.locator('.links').evaluate((nav) => {
+        const boxes = [...nav.children].map((el) => el.getBoundingClientRect()).filter((box) => box.width);
+        return { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)) };
+      });
+      expect(edges.left).toBeGreaterThanOrEqual(16);
+      expect(edges.right).toBeLessThanOrEqual(width - 16);
+    });
+  }
+});
+
 test.describe('Mobile 320×568 (small screen)', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
   test('page renders without horizontal scroll', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(321);
   });
 
@@ -363,7 +403,7 @@ test.describe('iPad 768×1024 (portrait)', () => {
   });
 
   test('no horizontal overflow on iPad portrait', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(769);
   });
 
@@ -382,7 +422,7 @@ test.describe('iPad 1024×768 (landscape)', () => {
   });
 
   test('no horizontal overflow on iPad landscape', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(1025);
   });
 });
@@ -437,6 +477,24 @@ test.describe('Prefers reduced motion', () => {
     await expect(page.locator('#hero-name')).toBeVisible();
     await expect(page.locator('.transmission')).toBeVisible();
     await expect(page.locator('.topbar')).toBeVisible();
+  });
+
+  for (const path of ['/', '/dev/', '/404.html']) {
+    test(`nothing keeps animating on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const running = await page.evaluate(() => document.getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations === Infinity)
+        .map((a) => a.animationName));
+      expect(running).toEqual([]);
+    });
+  }
+
+  test('percentage readout is filled in once and then stays put', async ({ page }) => {
+    const pct = page.locator('#pct');
+    await expect(pct).toHaveText(/^\d+\.\d%$/);
+    const first = await pct.textContent();
+    await page.waitForTimeout(700);
+    await expect(pct).toHaveText(first ?? '');
   });
 
   test('storm canvas is skipped when reduced motion is set', async ({ page }) => {
@@ -494,6 +552,7 @@ test.describe('JavaScript errors', () => {
       if (msg.includes('cloudflareinsights') || msg.includes('CF_ANALYTICS')) return;
       errors.push(msg);
     });
+    await page.reload();
     await page.waitForTimeout(3000);
     expect(errors).toHaveLength(0);
   });
@@ -507,6 +566,7 @@ test.describe('JavaScript errors', () => {
         failed.push(url);
       }
     });
+    await page.reload();
     await page.waitForTimeout(1000);
     expect(failed).toHaveLength(0);
   });

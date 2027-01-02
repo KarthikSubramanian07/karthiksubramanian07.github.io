@@ -82,14 +82,14 @@
     item.innerHTML=main+copy;
     cEl.appendChild(item);
   });
-  function clip(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);}catch(e){}}
+  function clip(t){return navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject();}
   function flash(btn){btn.classList.add('copied');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC.check+'</svg>';
     setTimeout(function(){btn.classList.remove('copied');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC.copy+'</svg>';},1300);}
   cEl.addEventListener('click',function(e){
     var cb=e.target.closest('.copybtn');
     if(cb){var item=cb.closest('.contact-item'),em=item&&item.querySelector('[data-email]');
       var val=cb.hasAttribute('data-copy')?cb.getAttribute('data-copy'):(em?deobf(em.getAttribute('data-email')):'');
-      clip(val);flash(cb);return;}
+      clip(val).then(function(){flash(cb);},function(){});return;}
     var open=e.target.closest('.email-open');
     if(open){window.location.href='mailto:'+deobf(open.getAttribute('data-email'));}
   });
@@ -159,19 +159,24 @@
   if(craft&&!reduce){craft.addEventListener('mouseenter',function(){boost=1;});craft.addEventListener('mouseleave',function(){boost=0;});}
 
   /* ===== interactive constellation starfield ===== */
-  var cv=document.getElementById('sky'),ctx=cv.getContext('2d'),W,H,DPR,stars=[],neb=[],shoot=null,mx=-999,my=-999,tx=0,ty=0,pmx=0,pmy=0;
+  var cv=document.getElementById('sky'),ctx=cv.getContext('2d'),W,H,DPR,stars=[],starW=0,starH=0,neb=[],shoot=null,mx=-999,my=-999,tx=0,ty=0,pmx=0,pmy=0;
   function cssv(n){return getComputedStyle(doc).getPropertyValue(n).trim();}
   function isDark(){return doc.getAttribute('data-theme')!=='light';}
   function hexA(hex,a){hex=(hex||'#fff').replace('#','');if(hex.length===3)hex=hex.replace(/./g,'$&$&');
     var n=parseInt(hex,16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
   function size(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;
     cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
-    var n=Math.min(220,Math.round(W*H/8000));stars=[];
-    for(var i=0;i<n;i++){var z=Math.random();stars.push({x:Math.random()*W,y:Math.random()*H,r:z*1.6+.35,z:z*.9+.2,p:Math.random()*6.28,s:Math.random()*.02+.004});}
-    neb=[{x:W*.22,y:H*.32,r:Math.max(W,H)*.42,h:'#E08A6B'},{x:W*.8,y:H*.72,r:Math.max(W,H)*.46,h:'#6C5CE0'}];}
+    /* phones change the height whenever the address bar hides: keep the stars, only fill the new strip */
+    if(W!==starW){stars=[];starW=W;starH=0;}
+    if(H>starH){
+      for(var n=Math.min(220,Math.round(W*H/8000))-stars.length;n>0;n--){var z=Math.random();stars.push({x:Math.random()*W,y:starH+Math.random()*(H-starH),r:z*1.6+.35,z:z*.9+.2,p:Math.random()*6.28,s:Math.random()*.02+.004});}
+      starH=H;}
+    neb=[{x:W*.22,y:H*.32,r:Math.max(W,H)*.42,h:'#E08A6B'},{x:W*.8,y:H*.72,r:Math.max(W,H)*.46,h:'#6C5CE0'}];
+    if(reduce)drawStill();}
   var t0=performance.now(),cachedCol='',cachedBase=0,cachedCoralStr='',cachedDark=null;
   function refreshCache(){var dark=isDark();if(dark===cachedDark&&cachedCol)return;cachedDark=dark;
     cachedCol=cssv('--star')||'#fff';cachedBase=parseFloat(cssv('--starA'))||.85;cachedCoralStr=cssv('--coral')||'#E08A6B';}
+  function drawStill(){refreshCache();for(var i=0;i<stars.length;i++){var st=stars[i];ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.283);ctx.fillStyle=hexA(cachedCol,.45);ctx.fill();}}
   function frame(now){
     if(document.hidden){requestAnimationFrame(frame);return;}
     /* dust orbit (parametric; group rotation tilts it) */
@@ -179,7 +184,7 @@
     for(var di=0;di<dust.length;di++){var d=dust[di];d.a+=0.006*d.sp*bs;
       d.el.setAttribute('cx',(125+d.rx*Math.cos(d.a)).toFixed(1));
       d.el.setAttribute('cy',(266+d.ry*Math.sin(d.a)).toFixed(1));}
-    if(reduce){requestAnimationFrame(frame);return;}
+    if(reduce)return;
     tx+=(pmx-tx)*.045;ty+=(pmy-ty)*.045;
     ctx.clearRect(0,0,W,H);
     refreshCache();
@@ -212,6 +217,6 @@
       if(cg){cg.style.opacity='1';cg.style.transform='translate('+e.clientX+'px,'+e.clientY+'px) translate(-50%,-50%)';}});
     window.addEventListener('mouseout',function(){mx=-999;my=-999;});
     setTimeout(maybeShoot,2200);
-  }else{refreshCache();for(var i=0;i<stars.length;i++){var st=stars[i];ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.283);ctx.fillStyle=hexA(cachedCol,.45);ctx.fill();}}
+  }
   requestAnimationFrame(frame);
 })();
