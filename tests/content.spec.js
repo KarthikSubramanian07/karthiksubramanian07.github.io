@@ -92,3 +92,14 @@ test('contact publishes usable channels while preserving email obfuscation', asy
     await context.close();
   }
 });
+
+test('no published text file contains the plain email address', () => {
+  const root = path.join(__dirname, '..');
+  const address = ['karthik', 'subramanian'].join('.') + '@' + ['berkeley', 'edu'].join('.');
+  const files = ['', 'about', 'contact', 'dev', 'privacy'].flatMap((folder) =>
+    fs.readdirSync(path.join(root, folder))
+      .filter((name) => /\.(html|md|txt|js|css)$/.test(name))
+      .map((name) => path.join(folder, name)));
+  expect(files).toContain('ACCESSIBILITY.md');
+  expect(files.filter((file) => fs.readFileSync(path.join(root, file), 'utf8').includes(address))).toEqual([]);
+});

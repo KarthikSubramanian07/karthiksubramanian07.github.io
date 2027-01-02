@@ -14,4 +14,4 @@ This website targets conformance with the **Web Content Accessibility Guidelines
 
 ## Feedback and Reporting
 
-If you encounter accessibility issues or barriers, please report them via email to [karthik.subramanian@berkeley.edu](mailto:karthik.subramanian@berkeley.edu).
+If you encounter accessibility issues or barriers, please report them through the [contact page](https://karthiksubramanian07.github.io/contact/).
