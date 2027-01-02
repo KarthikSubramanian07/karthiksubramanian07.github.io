@@ -717,7 +717,7 @@
     .monogram .seal { width: 110px; height: 110px; }
     .coords { font-size: 9px; gap: 10px; letter-spacing: .3em; margin-bottom: 48px; }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 430px) {
     .links { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
     .links .sep { display: none; }
   }

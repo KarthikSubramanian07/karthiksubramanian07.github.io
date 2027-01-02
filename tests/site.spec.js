@@ -354,6 +354,20 @@ test.describe('Mobile 375×812', () => {
   });
 });
 
+test.describe('Profile links on common phone widths', () => {
+  for (const width of [381, 390, 393, 412, 430]) {
+    test(`stay clear of the screen edges at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const edges = await page.locator('.links').evaluate((nav) => {
+        const boxes = [...nav.children].map((el) => el.getBoundingClientRect()).filter((box) => box.width);
+        return { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)) };
+      });
+      expect(edges.left).toBeGreaterThanOrEqual(16);
+      expect(edges.right).toBeLessThanOrEqual(width - 16);
+    });
+  }
+});
+
 test.describe('Mobile 320×568 (small screen)', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
