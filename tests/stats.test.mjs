@@ -51,3 +51,9 @@ test('recent contributions cover 14 calendar days, today included', () => {
   assert.equal(statsAt('2027-01-01T15:30:00Z').contributions, 14);
   assert.equal(statsAt('2027-01-01T00:00:00Z').contributions, 14);
 });
+
+test('years change on the anniversary, not half a year early', () => {
+  assert.equal(statsAt('2027-02-15T07:00:00Z').years, 5);
+  assert.equal(statsAt('2027-07-31T23:59:00Z').years, 5);
+  assert.equal(statsAt('2027-08-01T07:00:00Z').years, 6);
+});

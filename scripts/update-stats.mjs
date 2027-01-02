@@ -24,7 +24,9 @@ const prevRaw = (() => { try { return readFileSync('dev-stats.json', 'utf8'); } 
 const prev = JSON.parse(prevRaw);
 
 const firstCommit = new Date('2021-08-01');
-const years = Math.round((Date.now() - firstCommit.getTime()) / (365.25 * 864e5));
+const today = new Date();
+const beforeAnniversary = today.toISOString().slice(5, 10) < firstCommit.toISOString().slice(5, 10);
+const years = today.getUTCFullYear() - firstCommit.getUTCFullYear() - (beforeAnniversary ? 1 : 0);
 
 // Repos: STATS_TOKEN (PAT) can see private + org repos via viewer.
 // GITHUB_TOKEN viewer = github-actions[bot] → wrong count; keep previous value.
