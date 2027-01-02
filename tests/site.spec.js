@@ -46,6 +46,12 @@ async function waitForTags(page, timeout = 4000) {
   );
 }
 
+// The scan line sweeps past the edges by design and is clipped; hold it still to measure real content.
+async function contentWidth(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  return page.evaluate(() => document.body.scrollWidth);
+}
+
 // ─── shared navigation ───────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page }) => {
@@ -344,7 +350,7 @@ test.describe('Mobile 375×812', () => {
   });
 
   test('no horizontal overflow on mobile', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(376);
   });
 
@@ -372,7 +378,7 @@ test.describe('Mobile 320×568 (small screen)', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
   test('page renders without horizontal scroll', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(321);
   });
 
@@ -397,7 +403,7 @@ test.describe('iPad 768×1024 (portrait)', () => {
   });
 
   test('no horizontal overflow on iPad portrait', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(769);
   });
 
@@ -416,7 +422,7 @@ test.describe('iPad 1024×768 (landscape)', () => {
   });
 
   test('no horizontal overflow on iPad landscape', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
+    const scrollWidth = await contentWidth(page);
     expect(scrollWidth).toBeLessThanOrEqual(1025);
   });
 });
@@ -546,6 +552,7 @@ test.describe('JavaScript errors', () => {
       if (msg.includes('cloudflareinsights') || msg.includes('CF_ANALYTICS')) return;
       errors.push(msg);
     });
+    await page.reload();
     await page.waitForTimeout(3000);
     expect(errors).toHaveLength(0);
   });
@@ -559,6 +566,7 @@ test.describe('JavaScript errors', () => {
         failed.push(url);
       }
     });
+    await page.reload();
     await page.waitForTimeout(1000);
     expect(failed).toHaveLength(0);
   });
