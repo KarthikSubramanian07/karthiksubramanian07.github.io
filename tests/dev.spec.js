@@ -122,6 +122,19 @@ test.describe('Dev Profile live numbers', () => {
   });
 });
 
+test.describe('Dev Profile on a phone', () => {
+  for (const width of [320, 390, 700]) {
+    test(`rocket and planet are drawn at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/dev/');
+      const box = await page.locator('#craft svg').boundingBox();
+      expect(box?.width).toBe(250);
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + 250).toBeLessThanOrEqual(width);
+    });
+  }
+});
+
 test.describe('Home → Dev Profile navigation', () => {
   test('Dev Profile widget is a visible link to /dev/', async ({ page }) => {
     await page.goto('/');
