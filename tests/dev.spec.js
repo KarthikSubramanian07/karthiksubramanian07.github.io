@@ -165,6 +165,22 @@ test.describe('Dev Profile star field', () => {
     await expect.poll(width).toBeGreaterThan(before);
     expect(await blank(page)).toBe(false);
   });
+
+  test('a height change, as when a phone hides its address bar, keeps the same stars', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/dev/');
+    const sky = () => page.evaluate(() => {
+      const canvas = document.getElementById('sky');
+      const top = canvas.getContext('2d').getImageData(0, 0, canvas.width, Math.floor(canvas.width * 1.5)).data;
+      return { height: canvas.height, top: top.join() };
+    });
+    expect(await blank(page)).toBe(false);
+    const before = await sky();
+    await page.setViewportSize({ width: 390, height: 780 });
+    await expect.poll(async () => (await sky()).height).toBeGreaterThan(before.height);
+    expect((await sky()).top === before.top).toBe(true);
+  });
 });
 
 test.describe('Home → Dev Profile navigation', () => {

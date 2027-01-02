@@ -159,15 +159,18 @@
   if(craft&&!reduce){craft.addEventListener('mouseenter',function(){boost=1;});craft.addEventListener('mouseleave',function(){boost=0;});}
 
   /* ===== interactive constellation starfield ===== */
-  var cv=document.getElementById('sky'),ctx=cv.getContext('2d'),W,H,DPR,stars=[],neb=[],shoot=null,mx=-999,my=-999,tx=0,ty=0,pmx=0,pmy=0;
+  var cv=document.getElementById('sky'),ctx=cv.getContext('2d'),W,H,DPR,stars=[],starW=0,starH=0,neb=[],shoot=null,mx=-999,my=-999,tx=0,ty=0,pmx=0,pmy=0;
   function cssv(n){return getComputedStyle(doc).getPropertyValue(n).trim();}
   function isDark(){return doc.getAttribute('data-theme')!=='light';}
   function hexA(hex,a){hex=(hex||'#fff').replace('#','');if(hex.length===3)hex=hex.replace(/./g,'$&$&');
     var n=parseInt(hex,16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
   function size(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;
     cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
-    var n=Math.min(220,Math.round(W*H/8000));stars=[];
-    for(var i=0;i<n;i++){var z=Math.random();stars.push({x:Math.random()*W,y:Math.random()*H,r:z*1.6+.35,z:z*.9+.2,p:Math.random()*6.28,s:Math.random()*.02+.004});}
+    /* phones change the height whenever the address bar hides: keep the stars, only fill the new strip */
+    if(W!==starW){stars=[];starW=W;starH=0;}
+    if(H>starH){
+      for(var n=Math.min(220,Math.round(W*H/8000))-stars.length;n>0;n--){var z=Math.random();stars.push({x:Math.random()*W,y:starH+Math.random()*(H-starH),r:z*1.6+.35,z:z*.9+.2,p:Math.random()*6.28,s:Math.random()*.02+.004});}
+      starH=H;}
     neb=[{x:W*.22,y:H*.32,r:Math.max(W,H)*.42,h:'#E08A6B'},{x:W*.8,y:H*.72,r:Math.max(W,H)*.46,h:'#6C5CE0'}];
     if(reduce)drawStill();}
   var t0=performance.now(),cachedCol='',cachedBase=0,cachedCoralStr='',cachedDark=null;
