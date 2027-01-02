@@ -168,10 +168,12 @@
     cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
     var n=Math.min(220,Math.round(W*H/8000));stars=[];
     for(var i=0;i<n;i++){var z=Math.random();stars.push({x:Math.random()*W,y:Math.random()*H,r:z*1.6+.35,z:z*.9+.2,p:Math.random()*6.28,s:Math.random()*.02+.004});}
-    neb=[{x:W*.22,y:H*.32,r:Math.max(W,H)*.42,h:'#E08A6B'},{x:W*.8,y:H*.72,r:Math.max(W,H)*.46,h:'#6C5CE0'}];}
+    neb=[{x:W*.22,y:H*.32,r:Math.max(W,H)*.42,h:'#E08A6B'},{x:W*.8,y:H*.72,r:Math.max(W,H)*.46,h:'#6C5CE0'}];
+    if(reduce)drawStill();}
   var t0=performance.now(),cachedCol='',cachedBase=0,cachedCoralStr='',cachedDark=null;
   function refreshCache(){var dark=isDark();if(dark===cachedDark&&cachedCol)return;cachedDark=dark;
     cachedCol=cssv('--star')||'#fff';cachedBase=parseFloat(cssv('--starA'))||.85;cachedCoralStr=cssv('--coral')||'#E08A6B';}
+  function drawStill(){refreshCache();for(var i=0;i<stars.length;i++){var st=stars[i];ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.283);ctx.fillStyle=hexA(cachedCol,.45);ctx.fill();}}
   function frame(now){
     if(document.hidden){requestAnimationFrame(frame);return;}
     /* dust orbit (parametric; group rotation tilts it) */
@@ -179,7 +181,7 @@
     for(var di=0;di<dust.length;di++){var d=dust[di];d.a+=0.006*d.sp*bs;
       d.el.setAttribute('cx',(125+d.rx*Math.cos(d.a)).toFixed(1));
       d.el.setAttribute('cy',(266+d.ry*Math.sin(d.a)).toFixed(1));}
-    if(reduce){requestAnimationFrame(frame);return;}
+    if(reduce)return;
     tx+=(pmx-tx)*.045;ty+=(pmy-ty)*.045;
     ctx.clearRect(0,0,W,H);
     refreshCache();
@@ -212,6 +214,6 @@
       if(cg){cg.style.opacity='1';cg.style.transform='translate('+e.clientX+'px,'+e.clientY+'px) translate(-50%,-50%)';}});
     window.addEventListener('mouseout',function(){mx=-999;my=-999;});
     setTimeout(maybeShoot,2200);
-  }else{refreshCache();for(var i=0;i<stars.length;i++){var st=stars[i];ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.283);ctx.fillStyle=hexA(cachedCol,.45);ctx.fill();}}
+  }
   requestAnimationFrame(frame);
 })();

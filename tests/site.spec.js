@@ -473,6 +473,24 @@ test.describe('Prefers reduced motion', () => {
     await expect(page.locator('.topbar')).toBeVisible();
   });
 
+  for (const path of ['/', '/dev/', '/404.html']) {
+    test(`nothing keeps animating on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const running = await page.evaluate(() => document.getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations === Infinity)
+        .map((a) => a.animationName));
+      expect(running).toEqual([]);
+    });
+  }
+
+  test('percentage readout is filled in once and then stays put', async ({ page }) => {
+    const pct = page.locator('#pct');
+    await expect(pct).toHaveText(/^\d+\.\d%$/);
+    const first = await pct.textContent();
+    await page.waitForTimeout(700);
+    await expect(pct).toHaveText(first ?? '');
+  });
+
   test('storm canvas is skipped when reduced motion is set', async ({ page }) => {
     const canvas = page.locator('#storm');
     await expect(canvas).toBeAttached();

@@ -142,6 +142,10 @@
     var el = document.getElementById('pct');
     if (!el) return;
     setTimeout(function () {
+      if (CAPABILITIES.reduced) {
+        el.textContent = '86.0%';
+        return;
+      }
       var n = 0;
       el.textContent = '00.0%';
       function tick() {

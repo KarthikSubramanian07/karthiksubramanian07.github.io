@@ -135,6 +135,38 @@ test.describe('Dev Profile on a phone', () => {
   }
 });
 
+test.describe('Dev Profile star field', () => {
+  const blank = (page) => page.evaluate(() => {
+    const sky = document.getElementById('sky');
+    const empty = document.createElement('canvas');
+    empty.width = sky.width;
+    empty.height = sky.height;
+    return sky.toDataURL() === empty.toDataURL();
+  });
+
+  test('with reduced motion the ring dust stands still', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/dev/');
+    const dust = () => page.locator('#dust circle').evaluateAll((els) => els.map((el) => el.getAttribute('cx')));
+    await expect.poll(async () => (await dust()).every(Boolean)).toBe(true);
+    const before = await dust();
+    await page.waitForTimeout(500);
+    expect(await dust()).toEqual(before);
+  });
+
+  test('with reduced motion the stars survive a resize', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.goto('/dev/');
+    expect(await blank(page)).toBe(false);
+    const width = () => page.evaluate(() => document.getElementById('sky').width);
+    const before = await width();
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect.poll(width).toBeGreaterThan(before);
+    expect(await blank(page)).toBe(false);
+  });
+});
+
 test.describe('Home → Dev Profile navigation', () => {
   test('Dev Profile widget is a visible link to /dev/', async ({ page }) => {
     await page.goto('/');
