@@ -51,4 +51,4 @@ Browser tests cover the existing animations, keyboard access, responsive layouts
 
 Per-page meta Content-Security-Policy restricts scripts and styles to external assets. Contact addresses remain in readable obfuscated form; browser controls assemble mail links at interaction time. The site includes no analytics script or contact form. Hosting requests, external font loading and outbound links are described on the Privacy page.
 
-The daily statistics workflow refreshes `dev-stats.json` using public repository data. An optional `STATS_TOKEN` repository secret permits additional authenticated statistics.
+The daily statistics workflow refreshes `dev-stats.json` with contribution and repository counts. It needs a `STATS_TOKEN` repository secret: a personal access token that can read those counts and push to the protected `main` branch. Without it the workflow stops at checkout.
