@@ -92,6 +92,36 @@ test.describe('Dev Profile subpage (/dev)', () => {
   });
 });
 
+test.describe('Dev Profile live numbers', () => {
+  const values = (page) => page.locator('.stat .v').allTextContents();
+  const stats = { commits: 11000, contributions: 300, repos: 75, years: 5 };
+
+  test('a slow stats file still ends up on the cards, with nothing else shown first', async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/dev-stats.json', async (route) => {
+      await held;
+      await route.fulfill({ json: stats });
+    });
+    await page.goto('/dev/');
+    await page.locator('#stats').scrollIntoViewIfNeeded();
+    await expect(page.locator('.stat.rise')).toHaveCount(0);
+    await page.waitForTimeout(600);
+    expect(await values(page)).toEqual(['—', '—', '—', '—']);
+    release();
+    await expect.poll(() => values(page)).toEqual(['11000', '300', '75', '5']);
+  });
+
+  test('a missing stats file leaves dashes, not old numbers', async ({ page }) => {
+    await page.route('**/dev-stats.json', (route) => route.fulfill({ status: 404 }));
+    await page.goto('/dev/');
+    await page.locator('#stats').scrollIntoViewIfNeeded();
+    await expect(page.locator('.stat.rise')).toHaveCount(0);
+    await page.waitForTimeout(600);
+    expect(await values(page)).toEqual(['—', '—', '—', '—']);
+  });
+});
+
 test.describe('Home → Dev Profile navigation', () => {
   test('Dev Profile widget is a visible link to /dev/', async ({ page }) => {
     await page.goto('/');
